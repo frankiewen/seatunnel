@@ -66,6 +66,9 @@ public class JdbcSourceTableConfig implements Serializable {
     @JsonProperty("use_regex")
     private Boolean useRegex;
 
+    @JsonProperty("template_query")
+    private String templateQuery;
+
     @Tolerate
     public JdbcSourceTableConfig() {}
 
@@ -91,6 +94,7 @@ public class JdbcSourceTableConfig implements Serializable {
                             .partitionEnd(
                                     connectorConfig.get(JdbcSourceOptions.PARTITION_UPPER_BOUND))
                             .useRegex(connectorConfig.get(JdbcSourceOptions.USE_REGEX))
+                            .templateQuery(connectorConfig.get(JdbcSourceOptions.TEMPLATE_QUERY))
                             .build();
             tableList = Collections.singletonList(tableProperty);
         }
@@ -105,6 +109,9 @@ public class JdbcSourceTableConfig implements Serializable {
                     tableConfig.setSkipAnalyze(connectorConfig.get(JdbcSourceOptions.SKIP_ANALYZE));
                     if (tableConfig.getUseRegex() == null) {
                         tableConfig.setUseRegex(connectorConfig.get(JdbcSourceOptions.USE_REGEX));
+                    }
+                    if(tableConfig.getTemplateQuery() == null){
+                        tableConfig.setTemplateQuery(connectorConfig.get(JdbcSourceOptions.TEMPLATE_QUERY));
                     }
                 });
 

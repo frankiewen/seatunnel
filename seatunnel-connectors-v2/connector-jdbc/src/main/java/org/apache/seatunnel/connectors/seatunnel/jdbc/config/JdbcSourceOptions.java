@@ -114,6 +114,12 @@ public class JdbcSourceOptions extends JdbcCommonOptions {
                     .defaultValue(false)
                     .withDescription("Use regular expression for table path matching");
 
+    public static final Option<String> TEMPLATE_QUERY =
+            Options.key("template_query")
+                    .stringType()
+                    .noDefaultValue()
+                    .withDescription("Use template-query to build real-query for all tables.");
+
     public static final Option<Integer> FETCH_SIZE =
             Options.key("fetch_size")
                     .intType()

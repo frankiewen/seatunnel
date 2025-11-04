@@ -65,6 +65,10 @@ import java.util.stream.Collectors;
 public class JdbcCatalogUtils {
     private static final String DEFAULT_CATALOG_NAME = "jdbc_catalog";
     private static final String DOT_PLACEHOLDER = "__$DOT$__";
+    private static final String DB_PLACEHOLDER = "__DB__";
+    private static final String SCHEMA_PLACEHOLDER = "__SCHEMA__";
+    private static final String TABLE_PLACEHOLDER = "__TABLE__";
+    private static final String FULL_NAME_PLACEHOLDER = "__FULL_NAME__";
 
     public static Map<TablePath, JdbcSourceTable> getTables(
             JdbcConnectionConfig jdbcConnectionConfig, List<JdbcSourceTableConfig> tablesConfig)
@@ -93,10 +97,11 @@ public class JdbcCatalogUtils {
                             CatalogTable catalogTable =
                                     getCatalogTable(tableConfig, jdbcCatalog, jdbcDialect);
                             TablePath tablePath = catalogTable.getTableId().toTablePath();
+                            String realQuery = realQuery(tablePath, tableConfig);
                             JdbcSourceTable jdbcSourceTable =
                                     JdbcSourceTable.builder()
                                             .tablePath(tablePath)
-                                            .query(tableConfig.getQuery())
+                                            .query(realQuery)
                                             .partitionColumn(tableConfig.getPartitionColumn())
                                             .partitionNumber(tableConfig.getPartitionNumber())
                                             .partitionStart(tableConfig.getPartitionStart())
@@ -146,10 +151,11 @@ public class JdbcCatalogUtils {
             for (JdbcSourceTableConfig tableConfig : tablesConfig) {
                 CatalogTable catalogTable = getCatalogTable(tableConfig, connection, jdbcDialect);
                 TablePath tablePath = catalogTable.getTableId().toTablePath();
+                String realQuery = realQuery(tablePath, tableConfig);
                 JdbcSourceTable jdbcSourceTable =
                         JdbcSourceTable.builder()
                                 .tablePath(tablePath)
-                                .query(tableConfig.getQuery())
+                                .query(realQuery)
                                 .partitionColumn(tableConfig.getPartitionColumn())
                                 .partitionNumber(tableConfig.getPartitionNumber())
                                 .partitionStart(tableConfig.getPartitionStart())
@@ -517,6 +523,7 @@ public class JdbcCatalogUtils {
 
             for (CatalogTable catalogTable : catalogTables) {
                 TablePath path = catalogTable.getTableId().toTablePath();
+                String realQuery = realQuery(path, tableConfig);
 
                 JdbcSourceTable jdbcSourceTable =
                         JdbcSourceTable.builder()
@@ -528,6 +535,7 @@ public class JdbcCatalogUtils {
                                 .useSelectCount(tableConfig.getUseSelectCount())
                                 .skipAnalyze(tableConfig.getSkipAnalyze())
                                 .catalogTable(catalogTable)
+                                .query(realQuery)
                                 .build();
 
                 result.put(path, jdbcSourceTable);
@@ -539,5 +547,23 @@ public class JdbcCatalogUtils {
             log.warn("Error processing table path with regex: {}", tablePath, e);
             throw new SQLException("Failed to process regex table path: " + tablePath, e);
         }
+    }
+
+    private static String realQuery(TablePath tablePath, JdbcSourceTableConfig tableConfig) {
+        if (tableConfig.getQuery() != null || tableConfig.getTemplateQuery() == null) {
+            return tableConfig.getQuery();
+        }
+        String templateQuery = tableConfig.getTemplateQuery();
+        String databaseName = tablePath.getDatabaseName();
+        String schemaName = tablePath.getSchemaName();
+        String tableName = tablePath.getTableName();
+        String fullName = tablePath.getFullName();
+        String realQuery = templateQuery.replaceAll(DB_PLACEHOLDER, databaseName)
+                .replaceAll(SCHEMA_PLACEHOLDER, schemaName)
+                .replaceAll(TABLE_PLACEHOLDER, tableName)
+                .replaceAll(FULL_NAME_PLACEHOLDER, fullName)
+                ;
+        log.info("TemplateQuery Build , table path :  {} , real query :  {}",tablePath , realQuery);
+        return realQuery;
     }
 }
